@@ -1,0 +1,22 @@
+$ doc-secret-scan scan -c demo.toml 資料
+
+重要度    | ルール                     | ファイル                     | 場所                | 値（伏せ字）
+----------+----------------------------+------------------------------+---------------------+-----------------------------------------
+高 high   | DSS210 GitHub トークン     | 資料/サーバー移行手順書.docx | comment 1           | ghp_************f6
+高 high   | DSS400 社外秘の語          | 資料/サーバー移行手順書.docx | paragraph 1         | く*****  (取引先名)
+高 high   | DSS100 パスワード          | 資料/サーバー移行手順書.docx | paragraph 3         | K************
+高 high   | DSS200 AWS アクセスキー ID | 資料/サーバー移行手順書.docx | paragraph 5         | AKIA************9D
+高 high   | DSS221 Slack Webhook URL   | 資料/サーバー移行手順書.docx | paragraph 6         | http************xx
+高 high   | DSS400 社外秘の語          | 資料/サーバー移行手順書.docx | properties:company  | く*****  (取引先名)
+高 high   | DSS100 パスワード          | 資料/サーバー移行手順書.docx | table 1 r3c2        | T************  (表の見出しから判定)
+高 high   | DSS220 Slack トークン      | 資料/顧客管理台帳.xlsx       | 連携設定!B1         | xoxb************Wx
+高 high   | DSS320 マイナンバー        | 資料/顧客管理台帳.xlsx       | 顧客一覧!D2         | ************  (検査用数字が一致・近く...
+高 high   | DSS330 カード番号          | 資料/顧客管理台帳.xlsx       | 顧客一覧!E2         | ************1111  (Visa・Luhn 一致)
+中 medium | DSS400 社外秘の語          | 資料/サーバー移行手順書.docx | paragraph 1         | AS******26  (案件コード)
+低 low    | DSS300 メールアドレス      | 資料/サーバー移行手順書.docx | footer1 paragraph 1 | h*****@kumomado.example
+低 low    | DSS300 メールアドレス      | 資料/顧客管理台帳.xlsx       | 顧客一覧!B2         | i*****@kumomado.example
+低 low    | DSS310 電話番号            | 資料/顧客管理台帳.xlsx       | 顧客一覧!C2         | *********78
+低 low    | DSS310 電話番号            | 資料/顧客管理台帳.xlsx       | 顧客一覧!C3         | ********34
+
+15 件見つかりました（高 10 / 中 1 / 低 4）・2 ファイルを検査
+（許可リストで除外 1 件）

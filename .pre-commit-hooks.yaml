@@ -1,0 +1,7 @@
+- id: doc-secret-scan
+  name: doc-secret-scan（資料の秘密情報チェック）
+  description: Excel・Word・PowerPoint・テキストの資料に紛れたパスワード・API キー・個人情報・社外秘の語を見つける
+  entry: doc-secret-scan scan
+  language: python
+  files: \.(docx|xlsx|pptx|md|markdown|txt|csv|tsv|json|ya?ml)$
+  require_serial: true

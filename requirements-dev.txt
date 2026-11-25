@@ -1,0 +1,36 @@
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via pytest
+et-xmlfile==2.0.0
+    # via openpyxl
+iniconfig==2.3.1
+    # via pytest
+lxml==6.1.3
+    # via
+    #   python-docx
+    #   python-pptx
+openpyxl==3.1.5
+    # via doc-secret-scan (pyproject.toml)
+packaging==26.4
+    # via pytest
+pillow==13.0.0
+    # via python-pptx
+pluggy==1.7.0
+    # via pytest
+pygments==2.21.0
+    # via pytest
+pypdf==7.1.1
+    # via doc-secret-scan (pyproject.toml)
+pytest==9.2.0
+    # via doc-secret-scan (pyproject.toml)
+python-docx==1.2.0
+    # via doc-secret-scan (pyproject.toml)
+python-pptx==1.0.2
+    # via doc-secret-scan (pyproject.toml)
+ruff==0.17.6
+    # via doc-secret-scan (pyproject.toml)
+typing-extensions==4.16.0
+    # via
+    #   python-docx
+    #   python-pptx
+xlsxwriter==3.3.4
+    # via python-pptx

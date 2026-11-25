@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# 秘密情報（このツールは使わないが、念のため）
+.env
+.env.*
+!.env.example
+
+# 検査結果・作業用
+*.sarif
+result.json
+changed.txt
+
+# Office のロックファイル
+~$*
+
+# OS・エディタ
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
