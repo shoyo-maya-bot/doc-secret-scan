@@ -109,10 +109,12 @@ def _strip_trailing_punct(value: str) -> str:
 # パスワード・秘密の値の「見出し: 値」型
 # ---------------------------------------------------------------------------
 
-_SEP = r"""["'`]?\s*(?P<sep>[:=|\t]|は|->|→|=>)\s*["'`]?"""
+_SEP = r"""["'`]?\s*(?P<sep>[:=|\t]|は|->|→|=>)\s*["'`]?[「『【]?"""
+# 日本語の見出しのあとは、全角スペース（NFKC で半角になる）や括弧だけで値が続くこともある
+_SEP_JA = r"""(?:["'`]?\s*(?P<sep2>[:=|\t]|は|->|→|=>)\s*["'`]?[「『【]?|\s*(?P<br>[「『【])|(?P<sp>\s+))"""
 # 「:」「=」以外の区切り（「パスワードは ASCII 文字…」や Markdown の表の「| high |」）は
 # 文章や表の見出しのこともあるので、値の文字の種類が 2 つ以上あるときだけ拾う
-_LOOSE_SEPS = {"は", "|", "\t", "->", "→", "=>"}
+_LOOSE_SEPS = {"は", "|", "\t", "->", "→", "=>", " "}
 _PAREN = r"(?:\s*\([^)]{0,20}\))?"
 
 # 前の文字に「_」「-」も含めるのは、a_a_a_... のような長い文字列で
@@ -120,7 +122,9 @@ _PAREN = r"(?:\s*\([^)]{0,20}\))?"
 _PW_KEY_EN = r"(?<![A-Za-z0-9_\-])(?:[A-Za-z0-9]+[_-])*(?:password|passwd|passphrase|pass|pwd|pw|pin)(?![A-Za-z])"
 _PW_KEY_JA = r"(?:初期|仮|管理者|ログイン|共有|接続|ルート)?(?:パスワード|パスワ-ド|暗証番号|パスコード|パスフレーズ)"
 _PW_KEY = rf"(?:(?i:{_PW_KEY_EN})|{_PW_KEY_JA})"
-_PW_RE = re.compile(rf"{_PW_KEY}{_PAREN}{_SEP}(?P<v>[^\s\"'`,;|、。「」『』]{{1,128}})")
+_PW_VALUE = r"(?P<v>[^\s\"'`,;|、。「」『』【】]{1,128})"
+_PW_RE = re.compile(rf"(?i:{_PW_KEY_EN}){_PAREN}{_SEP}{_PW_VALUE}")
+_PW_JA_RE = re.compile(rf"{_PW_KEY_JA}{_PAREN}{_SEP_JA}{_PW_VALUE}")
 _LABEL_PREFIX = r"^\s*[#*\-]*\s*(?:初期|仮|管理者|ログイン|共有|接続|ルート)?\s*"
 _PW_LABEL_RE = re.compile(rf"{_LABEL_PREFIX}{_PW_KEY}{_PAREN}\s*[:]?\s*$")
 
@@ -150,8 +154,31 @@ def char_classes(value: str) -> int:
     )
 
 
+# 仕様書・設計書でよく出る「見出し: 値」でない書き方（列の型・説明文・コード）
+_SQL_TYPE_RE = re.compile(
+    r"^(?:(?:n?var)?char2?|n?text|(?:tiny|small|medium|big)?int(?:eger)?|number|numeric"
+    r"|decimal|bool(?:ean)?|date(?:time)?|timestamp|time|blob|clob|string|uuid|(?:var)?binary"
+    r"|bytea|float|double|real|serial|bit|json|xml)(?:\(\d+(?:,\s*\d+)?\))?$",
+    re.IGNORECASE,
+)
+_CODE_RE = re.compile(r"^[A-Za-z_][\w.]*\(|^!")  # 関数呼び出し・YAML のタグ（!vault など）
+
+
 def _password_ok(value: str) -> bool:
-    return len(value) >= 4 and is_printable_ascii(value) and not looks_like_placeholder(value)
+    return (
+        len(value) >= 4
+        and is_printable_ascii(value)
+        and not looks_like_placeholder(value)
+        and not _SQL_TYPE_RE.match(value)
+        and not _CODE_RE.match(value)
+    )
+
+
+def _sentence_word(value: str, after: str) -> bool:
+    """英小文字だけの値で、短いか後ろに英単語が続く（「must be ...」「click ...」）なら文章。"""
+    if not (value.isalpha() and value.islower()):
+        return False
+    return len(value) <= 6 or bool(re.match(r"\s+[A-Za-z]", after))
 
 
 def _secret_ok(value: str) -> bool:
@@ -174,12 +201,20 @@ def _labelled_cell(chunk: TextChunk, text: str, label_re: re.Pattern[str]) -> bo
 
 
 def _find_passwords(chunk: TextChunk, text: str, cfg: Config) -> Iterator[Match]:
-    for m in _PW_RE.finditer(text):
-        v = _strip_trailing_punct(m.group("v"))
-        if m.group("sep") in _LOOSE_SEPS and char_classes(v) < 2:
-            continue
-        if _password_ok(v):
-            yield Match("DSS100", v, m.start("v"), m.start("v") + len(v))
+    for rx in (_PW_RE, _PW_JA_RE):
+        for m in rx.finditer(text):
+            v = _strip_trailing_punct(m.group("v"))
+            groups = m.groupdict()
+            sep = (
+                groups.get("sep")
+                or groups.get("sep2")
+                or groups.get("br")
+                or (" " if groups.get("sp") else "")
+            )
+            if sep in _LOOSE_SEPS and char_classes(v) < 2:
+                continue
+            if _password_ok(v) and not _sentence_word(v, text[m.end("v") :]):
+                yield Match("DSS100", v, m.start("v"), m.start("v") + len(v))
     value = text.strip()
     if _labelled_cell(chunk, text, _PW_LABEL_RE) and " " not in value and _password_ok(value):
         start = text.find(value)
@@ -370,13 +405,14 @@ def _find_my_numbers(chunk: TextChunk, text: str, cfg: Config) -> Iterator[Match
         v = m.group(0)
         if not my_number_valid(v):
             continue
-        separated = bool(m.group(1))
         has_context = bool(
             _MY_NUMBER_CONTEXT.search(text)
             or _MY_NUMBER_CONTEXT.search(chunk.label)
             or _MY_NUMBER_CONTEXT.search(chunk.context)
         )
-        if cfg.my_number_require_context and not (has_context or separated):
+        # 検査用数字は 10 個に 1 個くらい偶然合う（4-4-4 区切りの受付番号なども）ので、
+        # 既定では区切りの有無にかかわらず、近くに「マイナンバー」「個人番号」があるときだけ出す
+        if cfg.my_number_require_context and not has_context:
             continue
         note = "検査用数字が一致" + ("・近くに「個人番号」など" if has_context else "")
         yield Match("DSS320", v, m.start(), m.end(), note=note)
@@ -385,7 +421,15 @@ def _find_my_numbers(chunk: TextChunk, text: str, cfg: Config) -> Iterator[Match
 _CARD_RE = re.compile(rf"{_NUM_BEFORE}\d(?:[ \-]?\d){{12,18}}{_NUM_AFTER}")
 
 
+# 商品コード（JAN/EAN）などの見出しがあるときは、カード番号として扱わない
+_PRODUCT_CONTEXT = re.compile(
+    r"JAN|EAN|GTIN|ISBN|UPC|バーコード|商品コード|商品番号|品番|型番|製品番号|(?i:item\s?code|sku)"
+)
+
+
 def _find_cards(chunk: TextChunk, text: str, cfg: Config) -> Iterator[Match]:
+    if any(_PRODUCT_CONTEXT.search(t) for t in (text, chunk.label, chunk.context)):
+        return
     for m in _CARD_RE.finditer(text):
         v = m.group(0)
         brand = card_brand(v)
@@ -444,8 +488,9 @@ def _find_metadata(chunk: TextChunk, text: str, cfg: Config) -> Iterator[Match]:
 # ---------------------------------------------------------------------------
 
 _DESCRIPTIONS = {
-    "DSS100": "「パスワード: …」「password=…」などの書き方や、表の「パスワード」列の値。"
-    "伏せ字（****）・空欄・テンプレート（${...}）・日本語の説明文は除きます。",
+    "DSS100": "「パスワード: …」「password=…」「パスワードは「…」」などの書き方や、表の「パスワード」列の値。"
+    "伏せ字（****）・テンプレート（${...}）・日本語の説明文・列の型（VARCHAR(255) など）・"
+    "関数呼び出し・英語の説明文は除きます。",
     "DSS102": "postgres://user:pass@host のように URL に埋め込まれたパスワード。",
     "DSS110": "「APIキー: …」「client_secret=…」などの書き方で、英数字が混ざった 12 文字以上の値。",
     "DSS200": "AWS のアクセスキー ID（AKIA などで始まる 20 文字）。",
@@ -463,9 +508,10 @@ _DESCRIPTIONS = {
     "DSS280": "Azure ストレージの接続文字列の AccountKey。",
     "DSS300": "メールアドレス。example.com など文書用のドメインは既定で除きます。",
     "DSS310": "日本の電話番号（固定 10 桁・携帯/IP 11 桁・+81 表記）。区切りのない 10 桁は拾いません。",
-    "DSS320": "マイナンバーらしき 12 桁。検査用数字が合うものだけ。既定では 4-4-4 の区切りか、"
-    "近く（同じ行・表の見出し）に「マイナンバー」「個人番号」があるときだけ出します。",
-    "DSS330": "クレジットカード番号。国際ブランドの番号の頭・桁数と Luhn チェックが合うものだけ。",
+    "DSS320": "マイナンバーらしき 12 桁。検査用数字が合い、近く（同じ行・表の左隣や列の見出し）に"
+    "「マイナンバー」「個人番号」があるものだけ出します（区切りの有無は問いません）。",
+    "DSS330": "クレジットカード番号。国際ブランドの番号の頭・桁数と Luhn チェックが合うものだけ。"
+    "13 桁（JAN コードと見分けられない）と、商品コード・品番などの見出しがあるものは除きます。",
     "DSS400": "設定ファイルの [[terms]] に書いた「社外に出してはいけない語」（社名・案件名など）。",
     "DSS410": "文書のプロパティ（作成者・最終更新者・会社名・管理者・コメントの作成者）に値が残っている。"
     "既定ではオフ（--metadata か rules.enable で有効化）。",
@@ -477,9 +523,9 @@ _DESCRIPTIONS = {
 def _build_rules() -> list[Rule]:
     rules = [
         Rule("DSS100", "password-assignment", "パスワード", "credential", Severity.HIGH,
-             _DESCRIPTIONS["DSS100"], _find_passwords, priority=30, mask_style="head1"),
+             _DESCRIPTIONS["DSS100"], _find_passwords, priority=30, mask_style="full"),
         Rule("DSS102", "credential-in-url", "URL 内のパスワード", "credential", Severity.HIGH,
-             _DESCRIPTIONS["DSS102"], _find_url_credentials, priority=25, mask_style="head1"),
+             _DESCRIPTIONS["DSS102"], _find_url_credentials, priority=25, mask_style="full"),
         Rule("DSS110", "secret-assignment", "秘密の値（API キーなど）", "credential", Severity.MEDIUM,
              _DESCRIPTIONS["DSS110"], _find_secrets, priority=40),
     ]  # fmt: skip
@@ -495,11 +541,11 @@ def _build_rules() -> list[Rule]:
         Rule("DSS300", "email-address", "メールアドレス", "pii", Severity.LOW,
              _DESCRIPTIONS["DSS300"], _find_emails, priority=60, mask_style="email"),
         Rule("DSS310", "jp-phone-number", "電話番号", "pii", Severity.LOW,
-             _DESCRIPTIONS["DSS310"], _find_phones, priority=60, mask_style="tail2"),
+             _DESCRIPTIONS["DSS310"], _find_phones, priority=60, mask_style="full"),
         Rule("DSS320", "my-number", "マイナンバー", "pii", Severity.HIGH,
              _DESCRIPTIONS["DSS320"], _find_my_numbers, priority=55, mask_style="full"),
         Rule("DSS330", "credit-card-number", "カード番号", "pii", Severity.HIGH,
-             _DESCRIPTIONS["DSS330"], _find_cards, priority=55, mask_style="tail4"),
+             _DESCRIPTIONS["DSS330"], _find_cards, priority=55, mask_style="full"),
         Rule("DSS400", "custom-term", "社外秘の語", "term", Severity.MEDIUM,
              _DESCRIPTIONS["DSS400"], _find_terms, priority=70),
         Rule("DSS410", "document-metadata", "文書プロパティの個人名など", "metadata", Severity.LOW,

@@ -12,6 +12,7 @@ from doc_secret_scan.extractors.office import (
     extract_xlsx,
 )
 from doc_secret_scan.extractors.text import decode_bytes, extract_csv
+from doc_secret_scan.models import Limits
 from doc_secret_scan.rules import active_rules
 from doc_secret_scan.scanner import scan_file, scan_paths
 
@@ -71,26 +72,26 @@ def test_docx_values_are_masked(docx_file):
 
 def test_xlsx_reads_cells_comments_hidden_sheet_header(xlsx_file):
     chunks = list(extract_xlsx(xlsx_file))
-    assert any(c.location == "顧客一覧!A2 (comment)" for c in chunks)
-    assert any(c.location == "顧客一覧 (oddHeader center)" for c in chunks)
-    assert any(c.location == "設定!B1" for c in chunks)
+    assert any(c.location == "sheet1!A2 (comment)" for c in chunks)
+    assert any(c.location == "sheet1 (oddHeader center)" for c in chunks)
+    assert any(c.location == "sheet2 (hidden)!B1" for c in chunks)
 
     r = by_rule(found(xlsx_file, TERMS))
-    assert [f.location for f in r["DSS100"]] == ["顧客一覧!F2"]  # 列見出し「パスワード」から判定
-    assert [f.location for f in r["DSS320"]] == ["顧客一覧!D2"]  # 検査用数字が合う方だけ
-    assert [f.location for f in r["DSS330"]] == ["顧客一覧!E2"]
-    assert {f.location for f in r["DSS310"]} == {"顧客一覧!C2", "顧客一覧!C3"}
+    assert [f.location for f in r["DSS100"]] == ["sheet1!F2"]  # 列見出し「パスワード」から判定
+    assert [f.location for f in r["DSS320"]] == ["sheet1!D2"]  # 検査用数字が合う方だけ
+    assert [f.location for f in r["DSS330"]] == ["sheet1!E2"]
+    assert {f.location for f in r["DSS310"]} == {"sheet1!C2", "sheet1!C3"}
     # example.com は既定の許可リストで消える。コメントの中のアドレスは拾う
-    assert {f.location for f in r["DSS300"]} == {"顧客一覧!B2", "顧客一覧!A2 (comment)"}
-    assert r["DSS220"][0].location == "設定!B1"  # 隠しシート
-    assert r["DSS400"][0].location == "顧客一覧 (oddHeader center)"
+    assert {f.location for f in r["DSS300"]} == {"sheet1!B2", "sheet1!A2 (comment)"}
+    assert r["DSS220"][0].location == "sheet2 (hidden)!B1"  # 隠しシート
+    assert r["DSS400"][0].location == "sheet1 (oddHeader center)"
 
 
 def test_pptx_reads_shapes_groups_tables_notes(pptx_file):
     r = by_rule(found(pptx_file, TERMS))
     assert r["DSS100"][0].location == "slide 1 / notes"
-    assert r["DSS221"][0].location.startswith("slide 2 / TextBox")
-    assert r["DSS300"][0].location.startswith("slide 2 / Group")
+    assert r["DSS221"][0].location == "slide 2 / shape 1"
+    assert r["DSS300"][0].location == "slide 2 / shape 2 / shape 1"  # グループの中
     assert r["DSS230"][0].location.endswith("r2c1")
     assert any(f.location.startswith("slide 1 /") for f in r["DSS400"])
     meta = {c.label: c.text for c in extract_pptx(pptx_file) if c.kind == "metadata"}
@@ -160,7 +161,7 @@ def test_zip_bomb_guard(tmp_path):
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("xl/huge.xml", b"0" * (3 * 1024 * 1024))
     with pytest.raises(UnsafeArchiveError):
-        check_archive(p, 1024 * 1024)
+        check_archive(p, Limits(max_uncompressed_bytes=1024 * 1024))
 
 
 def test_excludes_and_lock_files(tmp_path):

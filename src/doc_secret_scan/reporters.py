@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
+from urllib.parse import quote
 
 from . import __version__
 from .models import Finding, ScanResult, Severity
@@ -59,6 +61,11 @@ def _fit(text: str, width: int) -> str:
     return s + " " * (width - display_width(s))
 
 
+def natural_key(text: str) -> list[tuple[int, int | str]]:
+    """「line 3」が「line 10」より前に来る並べ方。"""
+    return [(0, int(t)) if t.isdigit() else (1, t) for t in re.split(r"(\d+)", text) if t]
+
+
 def _location(f: Finding) -> str:
     if f.line is not None and f.column is not None:
         return f"{f.location}:{f.column}"
@@ -70,7 +77,9 @@ def render_table(result: ScanResult, *, color: bool = False, width: int = 120) -
         return f"{code}{text}{_RESET}" if color else text
 
     lines: list[str] = []
-    findings = sorted(result.findings, key=lambda f: (-f.severity, f.path, f.location))
+    findings = sorted(
+        result.findings, key=lambda f: (-f.severity, natural_key(f.path), natural_key(f.location))
+    )
     if findings:
         headers = ["重要度", "ルール", "ファイル", "場所", "値（伏せ字）"]
         rows = [
@@ -206,7 +215,10 @@ def render_sarif(result: ScanResult) -> str:
                 "locations": [
                     {
                         "physicalLocation": {
-                            "artifactLocation": {"uri": f.path, "uriBaseId": "%SRCROOT%"},
+                            "artifactLocation": {
+                                "uri": quote(f.path, safe="/"),
+                                "uriBaseId": "%SRCROOT%",
+                            },
                             "region": region,
                         },
                         "logicalLocations": [{"name": f.location, "kind": "member"}],

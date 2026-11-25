@@ -95,3 +95,19 @@ class ScanResult:
     files_scanned: int = 0
     suppressed_by_baseline: int = 0
     suppressed_by_allowlist: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Limits:
+    """細工した資料でメモリや時間を使い切らないための上限。"""
+
+    max_uncompressed_bytes: int = 64 * 1024 * 1024  # Office 資料の展開後の合計
+    max_part_bytes: int = 32 * 1024 * 1024  # 中の部品 1 つの展開後の大きさ
+    max_ratio: int = 100  # 圧縮率（1 MB を超える部品だけに当てる）
+    max_entries: int = 10000  # 中の部品の数
+    max_cells: int = 1_000_000  # Excel のセル数（結合範囲も含む）
+    max_findings_per_file: int = 5000
+
+
+class LimitExceeded(ValueError):
+    """上限を超えたので、そこで読むのをやめた。"""

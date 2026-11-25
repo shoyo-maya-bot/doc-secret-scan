@@ -149,7 +149,7 @@ def test_phone(text, found):
 def test_my_number_needs_check_digit_and_context():
     assert "DSS320" in ids(f"マイナンバー {fakes.MY_NUMBER}")
     assert "DSS320" in ids(fakes.MY_NUMBER, context="個人番号", kind="cell")
-    assert "DSS320" in ids("1234-5678-9018")  # 4-4-4 の区切りがあれば文脈なしでも出す
+    assert "DSS320" not in ids("1234-5678-9018")  # 4-4-4 の区切りでも文脈は必要（受付番号など）
     assert "DSS320" not in ids(fakes.MY_NUMBER)  # 文脈なしの 12 桁は既定では出さない
     assert "DSS320" not in ids(f"個人番号 {fakes.MY_NUMBER_BAD}")
     cfg = parse_config({"pii": {"my_number_require_context": False}})

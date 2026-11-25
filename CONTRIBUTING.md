@@ -30,7 +30,7 @@ uv pip compile pyproject.toml --extra dev --extra pdf --universal -p 3.12 --no-h
 ## README のデモ画像を作り直す
 
 ```bash
-pip install playwright==1.63.0
+pip install playwright==1.63.0   # python-docx は requirements-dev.txt に入っている
 python -m playwright install chromium   # ブラウザが無いときだけ
 python scripts/make_demo.py             # docs/demo.png と docs/demo-output.txt を書き出す
 ```

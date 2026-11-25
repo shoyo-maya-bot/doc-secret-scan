@@ -87,13 +87,14 @@ def test_sarif_output(run, sample_dir):
         assert float(r["properties"]["security-severity"]) > 0
 
 
-def test_baseline_reports_only_new(run, sample_dir):
+def test_baseline_reports_only_new(run, sample_dir, monkeypatch):
+    monkeypatch.delenv("DOC_SECRET_SCAN_BASELINE_KEY", raising=False)
     code, _, err = run("baseline", ".", cwd=sample_dir)
     assert code == 0
     bl_path = sample_dir / ".doc-secret-scan-baseline.json"
     text = bl_path.read_text(encoding="utf-8")
     assert fakes.AWS_KEY_ID not in text and "Blue-Sky-77" not in text  # 値は保存しない
-    salt = json.loads(text)["salt"]
+    assert json.loads(text)["mode"] == "location"
 
     code, out, _ = run("scan", "-b", str(bl_path), ".", cwd=sample_dir)
     assert code == 0
@@ -106,9 +107,11 @@ def test_baseline_reports_only_new(run, sample_dir):
     assert [f["rule_id"] for f in data["findings"]] == ["DSS240"]
     assert data["summary"]["suppressed_by_baseline"] > 0
 
-    # 作り直しても salt は変わらない（差分が読みやすい）
+    # 作り直しても中身は同じ（差分が読みやすい）
+    before = json.loads(text)["findings"]
+    (sample_dir / "new.md").unlink()
     run("baseline", ".", cwd=sample_dir)
-    assert json.loads(bl_path.read_text(encoding="utf-8"))["salt"] == salt
+    assert json.loads(bl_path.read_text(encoding="utf-8"))["findings"] == before
 
 
 def test_broken_baseline_is_usage_error(run, sample_dir):

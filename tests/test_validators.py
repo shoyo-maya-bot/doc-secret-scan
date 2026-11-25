@@ -88,7 +88,8 @@ def test_mask_never_returns_original():
 
 def test_mask_styles():
     assert mask(CARD_VISA, "tail4") == "************1111"
-    assert mask(MY_NUMBER, "full") == "*" * 12
+    assert mask(MY_NUMBER, "full") == "*" * 8  # 長さも出さない
+    assert mask("12", "full") == mask("1" * 40, "full")
     assert mask("090-0000-5678", "tail2").endswith("78")
     assert mask("taro@kumomado.example", "email") == "t***@kumomado.example"
     assert mask("-----BEGIN KEY-----", "none") == "-----BEGIN KEY-----"

@@ -5,12 +5,12 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
-from ..models import TextChunk
+from ..models import Limits, TextChunk
 from .office import extract_docx, extract_pptx, extract_xlsx
 from .pdf import extract_pdf
 from .text import extract_csv, extract_text
 
-Extractor = Callable[[Path], Iterator[TextChunk]]
+Extractor = Callable[[Path, Limits], Iterator[TextChunk]]
 
 OFFICE_EXTENSIONS = {".docx", ".xlsx", ".pptx"}
 

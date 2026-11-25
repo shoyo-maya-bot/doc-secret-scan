@@ -1,6 +1,12 @@
 """コマンドライン。
 
-終了コード: 0 = 見つからなかった、1 = 見つかった、2 = 使い方の誤り（引数・設定・ベースライン）。
+終了コード:
+  0 = 見つからなかった
+  1 = 見つかった
+  2 = 使い方の誤り（引数・設定・ベースライン）
+  3 = 見つからなかったが、読めなかったファイル・部品がある（--ignore-errors で 0 にできる）
+
+読めなかった資料を「問題なし」と扱わない（fail-closed）ために 3 を分けている。
 """
 
 from __future__ import annotations
@@ -16,11 +22,11 @@ from . import __version__
 from .baseline import BaselineError, build_baseline, load_baseline
 from .config import DEFAULT_BASELINE_NAME, Config, ConfigError, load_config
 from .models import ScanResult, Severity
-from .reporters import display_width, render_json, render_sarif, render_table
+from .reporters import display_width, render_json, render_sarif, render_table, sanitize
 from .rules import ALL_RULES, active_rules
 from .scanner import scan_paths
 
-EXIT_CLEAN, EXIT_FOUND, EXIT_USAGE = 0, 1, 2
+EXIT_CLEAN, EXIT_FOUND, EXIT_USAGE, EXIT_UNREADABLE = 0, 1, 2, 3
 COMMANDS = {"scan", "baseline", "rules"}
 
 
@@ -53,13 +59,21 @@ def _common(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument("--enable", action="append", default=[], metavar="ID", help="ルールを有効にする")
     p.add_argument("--disable", action="append", default=[], metavar="ID", help="ルールを止める")
+    p.add_argument(
+        "--no-inline-ignore",
+        action="store_true",
+        help="資料の中の doc-secret-scan:ignore を無視する（CI で PR 側から検査を止めさせない）",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="doc-secret-scan",
         description="資料（Excel・Word・PowerPoint・テキスト）に紛れた秘密情報を見つけます。",
-        epilog="終了コード: 0=見つからなかった 1=見つかった 2=使い方の誤り",
+        epilog=(
+            "終了コード: 0=見つからなかった 1=見つかった 2=使い方の誤り "
+            "3=読めなかったファイルがある"
+        ),
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     sub = parser.add_subparsers(dest="command", metavar="{scan,baseline,rules}")
@@ -83,6 +97,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--exit-zero",
         action="store_true",
         help="見つかっても終了コード 0 で終える（SARIF をアップロードする手順など）",
+    )
+    scan.add_argument(
+        "--ignore-errors",
+        action="store_true",
+        help="読めなかったファイルがあっても終了コード 3 にしない",
     )
 
     bl = sub.add_parser("baseline", help="今の検出をベースラインとして記録する")
@@ -118,6 +137,8 @@ def _load(args: argparse.Namespace) -> Config:
         cfg.enable.add("DSS410")
     if args.min_severity:
         cfg.min_severity = Severity.parse(args.min_severity)
+    if args.no_inline_ignore:
+        cfg.inline_ignore = False
     active_rules(cfg)  # 知らないルール ID をここで弾く
     return cfg
 
@@ -132,7 +153,8 @@ def _paths(args: argparse.Namespace) -> list[Path]:
                 lines = Path(args.files_from).read_text(encoding="utf-8").splitlines()
             except OSError as e:
                 raise UsageError(f"--files-from を読めません: {e}") from None
-        paths += [Path(line.strip()) for line in lines if line.strip()]
+        # 前後の空白もファイル名の一部としてそのまま使う（strip すると別のファイルを指す）
+        paths += [Path(line) for line in lines if line.strip()]
         if not paths:
             return []  # 一覧が空（PR で資料の変更がない）なら何も検査しない
     if not paths:
@@ -186,24 +208,34 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         print(f"{n} 件見つかりました（{files} ファイル）→ {args.output}", file=sys.stderr)
     if args.format != "table" or args.output is not None:
         # 表を端末に出すときは表の下に載せているので、それ以外のときだけ標準エラーに出す
-        for e in result.errors:
-            print(f"読めなかったファイル: {e.path} — {e.message}", file=sys.stderr)
-    if result.findings and not args.exit_zero:
+        _print_errors(result)
+    if args.exit_zero:
+        return EXIT_CLEAN
+    if result.findings:
         return EXIT_FOUND
+    if result.errors and not args.ignore_errors:
+        return EXIT_UNREADABLE
     return EXIT_CLEAN
+
+
+def _print_errors(result: ScanResult) -> None:
+    for e in result.errors:
+        print(sanitize(f"読めなかったファイル: {e.path} — {e.message}"), file=sys.stderr)
 
 
 def _cmd_baseline(args: argparse.Namespace) -> int:
     cfg = _load(args)
-    previous = load_baseline(args.output) if args.output.exists() else None
     paths = _paths(args)
     result = scan_paths(paths, cfg) if paths else ScanResult()
-    bl = build_baseline(result.findings, previous)
+    bl = build_baseline(result.findings)
     _write(bl.to_json(), args.output)
-    print(f"{len(bl.entries)} 件をベースラインに記録しました → {args.output}", file=sys.stderr)
-    for e in result.errors:
-        print(f"読めなかったファイル: {e.path} — {e.message}", file=sys.stderr)
-    return EXIT_CLEAN
+    how = "鍵方式" if bl.mode == "keyed" else "場所方式（値は記録しない）"
+    print(
+        f"{len(bl.entries)} 件をベースラインに記録しました（{how}）→ {args.output}",
+        file=sys.stderr,
+    )
+    _print_errors(result)
+    return EXIT_UNREADABLE if result.errors else EXIT_CLEAN
 
 
 def _cmd_rules() -> int:
@@ -242,7 +274,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _cmd_baseline(args)
         return _cmd_scan(args)
     except (ConfigError, BaselineError, UsageError) as e:
-        print(f"doc-secret-scan: エラー: {e}", file=sys.stderr)
+        print(sanitize(f"doc-secret-scan: エラー: {e}"), file=sys.stderr)
         return EXIT_USAGE
 
 

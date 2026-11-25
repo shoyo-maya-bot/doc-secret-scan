@@ -15,6 +15,7 @@ repos:
       - id: doc-secret-scan
         # 既知の件を寝かせているなら、ベースラインを渡す
         # args: [--baseline, .doc-secret-scan-baseline.json]
+        # 鍵方式のベースラインなら、環境変数 DOC_SECRET_SCAN_BASELINE_KEY に鍵を置いておく
 ```
 
 3. フックを有効にする: `pre-commit install`
@@ -41,4 +42,5 @@ repos:
 
 - 本当に秘密情報なら、資料から消してから、**そのパスワードやキーを変更・無効化**してください。一度コミットした値は履歴に残ります。
 - 誤検知なら、`.doc-secret-scan.toml` の `[allowlist]` に足すか、テキストなら行に `doc-secret-scan:ignore` と書きます。
+- 「読めなかったファイル」で止まった（終了コード 3）なら、資料が壊れているか、パスワード付きか、上限を超えています。中身を確かめられない資料をそのままコミットしないためです。
 - どうしても今だけ通したい場合は `git commit --no-verify` で飛ばせますが、CI（[github-actions.md](github-actions.md)）でもう一度止まります。

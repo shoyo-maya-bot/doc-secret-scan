@@ -30,7 +30,8 @@ def card_brand(number: str) -> str | None:
     """番号の頭と桁数から国際ブランドを推定する。合わなければ None。"""
     d = digits_only(number)
     n = len(d)
-    if d.startswith("4") and n in (13, 16, 19):
+    # 13 桁の Visa は今は発行されておらず、JAN コード（13 桁）と見分けられないので扱わない
+    if d.startswith("4") and n in (16, 19):
         return "Visa"
     if n == 16 and (51 <= int(d[:2]) <= 55 or 2221 <= int(d[:4]) <= 2720):
         return "Mastercard"
@@ -107,7 +108,8 @@ def mask(value: str, style: str = "auto") -> str:
       ``tail4`` 末尾 4 桁だけ残す（カード番号）
       ``tail2`` 末尾 2 桁だけ残す（マイナンバー・電話番号）
       ``email`` ローカル部の先頭 1 文字とドメインを残す
-      ``full``  すべて伏せる
+      ``full``  すべて伏せる（長さも出さない）。総当たりで戻せる短い値（暗証番号・電話番号・
+                マイナンバー・カード番号）に使う
       ``head1`` 先頭 1 文字だけ残す（パスワード）
       ``none``  伏せない（秘密鍵の見出しなど、値そのものが秘密でないもの）
     伏せる部分の長さは最大 12 文字にまとめ、元の長さを推測しにくくする。
@@ -119,7 +121,7 @@ def mask(value: str, style: str = "auto") -> str:
     if style == "none":
         return v
     if style == "full":
-        return _stars(n)
+        return "*" * 8  # 長さも分からないよう、いつも 8 文字
     if style == "head1":
         return v[0] + _stars(n - 1)
     if style in ("tail4", "tail2"):

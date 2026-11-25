@@ -7,7 +7,7 @@ import io
 from collections.abc import Iterator
 from pathlib import Path
 
-from ..models import TextChunk
+from ..models import Limits, TextChunk
 
 _BOMS = [
     (b"\xef\xbb\xbf", "utf-8-sig"),
@@ -25,7 +25,16 @@ def decode_bytes(data: bytes) -> str:
     for bom, enc in _BOMS:
         if data.startswith(bom):
             return data.decode(enc, errors="replace")
-    if b"\x00" in data[:8192]:
+    head = data[:8192]
+    if b"\x00" in head:
+        # BOM のない UTF-16: ASCII の多い文章なら、偶数か奇数の位置がほとんど NUL になる
+        even, odd = head[0::2], head[1::2]
+        for zeros, enc in ((odd, "utf-16-le"), (even, "utf-16-be")):
+            if zeros and zeros.count(0) / len(zeros) > 0.6:
+                try:
+                    return data.decode(enc)
+                except UnicodeDecodeError:
+                    continue
         raise BinaryFileError("テキストではないようです（NUL 文字を含む）")
     try:
         return data.decode("utf-8")
@@ -43,11 +52,11 @@ def extract_text_from_string(text: str) -> Iterator[TextChunk]:
             yield TextChunk(text=line, location=f"line {i}", line=i)
 
 
-def extract_text(path: Path) -> Iterator[TextChunk]:
+def extract_text(path: Path, limits: Limits | None = None) -> Iterator[TextChunk]:
     yield from extract_text_from_string(decode_bytes(path.read_bytes()))
 
 
-def extract_csv(path: Path) -> Iterator[TextChunk]:
+def extract_csv(path: Path, limits: Limits | None = None) -> Iterator[TextChunk]:
     """セルごとに取り出し、1 行目を列見出し・左隣のセルをラベルとして添える。
 
     CSV として読めないときは、行ごとのテキストとして検査する。

@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from ..models import TextChunk
+from ..models import Limits, TextChunk
 
 
 class PdfSupportMissing(RuntimeError):
@@ -20,12 +20,12 @@ def pdf_available() -> bool:
     return True
 
 
-def extract_pdf(path: Path) -> Iterator[TextChunk]:
+def extract_pdf(path: Path, limits: Limits | None = None) -> Iterator[TextChunk]:
     try:
         import pypdf
     except ImportError:
         raise PdfSupportMissing(
-            "PDF を読むには pypdf が必要です（pip install 'doc-secret-scan[pdf]'）"
+            "PDF を読むには pypdf が必要です（pip install pypdf==7.1.1）"
         ) from None
     reader = pypdf.PdfReader(str(path))
     if reader.is_encrypted:

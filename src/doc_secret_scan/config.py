@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import dataclasses
 import re
 import tomllib
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .models import Severity
+from .models import Limits, Severity
 
 DEFAULT_CONFIG_NAME = ".doc-secret-scan.toml"
 DEFAULT_BASELINE_NAME = ".doc-secret-scan-baseline.json"
@@ -127,6 +128,8 @@ class AllowEntry:
 class Config:
     exclude: PathMatcher = field(default_factory=lambda: PathMatcher(list(DEFAULT_EXCLUDES)))
     max_file_mb: float = 50.0
+    limits: Limits = field(default_factory=Limits)
+    inline_ignore: bool = True
     min_severity: Severity = Severity.LOW
     enable: set[str] = field(default_factory=set)
     disable: set[str] = field(default_factory=set)
@@ -142,7 +145,15 @@ class Config:
 
 
 _KNOWN = {
-    "scan": {"exclude", "extend_exclude", "max_file_mb", "min_severity"},
+    "scan": {
+        "exclude",
+        "extend_exclude",
+        "max_file_mb",
+        "max_uncompressed_mb",
+        "max_cells",
+        "min_severity",
+        "inline_ignore",
+    },
     "rules": {"enable", "disable"},
     "entropy": {"threshold", "min_length"},
     "pii": {"my_number_require_context"},
@@ -191,6 +202,25 @@ def parse_config(data: dict[str, object], source: Path | None = None) -> Config:
         if not isinstance(mb, int | float) or isinstance(mb, bool) or mb <= 0:
             raise ConfigError("scan.max_file_mb は正の数で書いてください")
         cfg.max_file_mb = float(mb)
+    if "max_uncompressed_mb" in scan:
+        mb = scan["max_uncompressed_mb"]
+        if not isinstance(mb, int | float) or isinstance(mb, bool) or mb <= 0:
+            raise ConfigError("scan.max_uncompressed_mb は正の数で書いてください")
+        total = int(mb * 1024 * 1024)
+        cfg.limits = dataclasses.replace(
+            cfg.limits,
+            max_uncompressed_bytes=total,
+            max_part_bytes=min(cfg.limits.max_part_bytes, total),
+        )
+    if "max_cells" in scan:
+        n = scan["max_cells"]
+        if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
+            raise ConfigError("scan.max_cells は正の整数で書いてください")
+        cfg.limits = dataclasses.replace(cfg.limits, max_cells=n)
+    if "inline_ignore" in scan:
+        if not isinstance(scan["inline_ignore"], bool):
+            raise ConfigError("scan.inline_ignore は true / false で書いてください")
+        cfg.inline_ignore = scan["inline_ignore"]
     if "min_severity" in scan:
         try:
             cfg.min_severity = Severity.parse(str(scan["min_severity"]))
