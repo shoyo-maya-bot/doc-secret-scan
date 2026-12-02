@@ -1,0 +1,776 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "doc-secret-scan",
+          "version": "0.1.0",
+          "semanticVersion": "0.1.0",
+          "informationUri": "https://github.com/shoyo-maya-bot/doc-secret-scan",
+          "rules": [
+            {
+              "id": "DSS100",
+              "name": "password-assignment",
+              "shortDescription": {
+                "text": "パスワード"
+              },
+              "fullDescription": {
+                "text": "「パスワード: …」「password=…」「パスワードは「…」」などの書き方や、表の「パスワード」列の値。伏せ字（****）・テンプレート（${...}）・日本語の説明文・列の型（VARCHAR(255) など）・関数呼び出し・英語の説明文は除きます。"
+              },
+              "help": {
+                "text": "「パスワード: …」「password=…」「パスワードは「…」」などの書き方や、表の「パスワード」列の値。伏せ字（****）・テンプレート（${...}）・日本語の説明文・列の型（VARCHAR(255) など）・関数呼び出し・英語の説明文は除きます。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "credential"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "DSS102",
+              "name": "credential-in-url",
+              "shortDescription": {
+                "text": "URL 内のパスワード"
+              },
+              "fullDescription": {
+                "text": "postgres://user:pass@host のように URL に埋め込まれたパスワード。"
+              },
+              "help": {
+                "text": "postgres://user:pass@host のように URL に埋め込まれたパスワード。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "credential"
+                ],
+                "security-severity": "8.0",
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "DSS110",
+              "name": "secret-assignment",
+              "shortDescription": {
+                "text": "秘密の値（API キーなど）"
+              },
+              "fullDescription": {
+                "text": "「APIキー: …」「client_secret=…」などの書き方で、英数字が混ざった 12 文字以上の値。"
+              },
+              "help": {
+                "text": "「APIキー: …」「client_secret=…」などの書き方で、英数字が混ざった 12 文字以上の値。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "credential"
+                ],
+                "security-severity": "5.0",
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "DSS200",
+              "name": "aws-access-key-id",
+              "shortDescription": {
+                "text": "AWS アクセスキー ID"
+              },
+              "fullDescription": {
+                "text": "AWS のアクセスキー ID（AKIA などで始まる 20 文字）。"
+              },
+              "help": {
+                "text": "AWS のアクセスキー ID（AKIA などで始まる 20 文字）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS201",
+              "name": "aws-secret-access-key",
+              "shortDescription": {
+                "text": "AWS シークレットアクセスキー"
+              },
+              "fullDescription": {
+                "text": "aws_secret_access_key などの見出しに続く 40 文字のキー。"
+              },
+              "help": {
+                "text": "aws_secret_access_key などの見出しに続く 40 文字のキー。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS210",
+              "name": "github-token",
+              "shortDescription": {
+                "text": "GitHub トークン"
+              },
+              "fullDescription": {
+                "text": "GitHub の個人用・OAuth・アプリのトークン（ghp_ など、github_pat_）。"
+              },
+              "help": {
+                "text": "GitHub の個人用・OAuth・アプリのトークン（ghp_ など、github_pat_）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS211",
+              "name": "gitlab-token",
+              "shortDescription": {
+                "text": "GitLab トークン"
+              },
+              "fullDescription": {
+                "text": "GitLab の個人用アクセストークン（glpat-）。"
+              },
+              "help": {
+                "text": "GitLab の個人用アクセストークン（glpat-）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS220",
+              "name": "slack-token",
+              "shortDescription": {
+                "text": "Slack トークン"
+              },
+              "fullDescription": {
+                "text": "Slack のボット・ユーザー・アプリのトークン（xoxb- など）。"
+              },
+              "help": {
+                "text": "Slack のボット・ユーザー・アプリのトークン（xoxb- など）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS221",
+              "name": "slack-webhook-url",
+              "shortDescription": {
+                "text": "Slack Webhook URL"
+              },
+              "fullDescription": {
+                "text": "Slack の Incoming Webhook URL。知っていれば誰でも投稿できます。"
+              },
+              "help": {
+                "text": "Slack の Incoming Webhook URL。知っていれば誰でも投稿できます。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS230",
+              "name": "google-api-key",
+              "shortDescription": {
+                "text": "Google API キー"
+              },
+              "fullDescription": {
+                "text": "Google の API キー（AIza で始まる 39 文字）。"
+              },
+              "help": {
+                "text": "Google の API キー（AIza で始まる 39 文字）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS240",
+              "name": "stripe-secret-key",
+              "shortDescription": {
+                "text": "Stripe シークレットキー"
+              },
+              "fullDescription": {
+                "text": "Stripe の本番用シークレットキー（sk_live_ / rk_live_）。"
+              },
+              "help": {
+                "text": "Stripe の本番用シークレットキー（sk_live_ / rk_live_）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS250",
+              "name": "openai-api-key",
+              "shortDescription": {
+                "text": "OpenAI API キー"
+              },
+              "fullDescription": {
+                "text": "OpenAI の API キー（sk-proj- など）。"
+              },
+              "help": {
+                "text": "OpenAI の API キー（sk-proj- など）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS251",
+              "name": "anthropic-api-key",
+              "shortDescription": {
+                "text": "Anthropic API キー"
+              },
+              "fullDescription": {
+                "text": "Anthropic の API キー（sk-ant-）。"
+              },
+              "help": {
+                "text": "Anthropic の API キー（sk-ant-）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS260",
+              "name": "private-key",
+              "shortDescription": {
+                "text": "秘密鍵"
+              },
+              "fullDescription": {
+                "text": "PEM 形式の秘密鍵の見出し（-----BEGIN ... PRIVATE KEY-----）。"
+              },
+              "help": {
+                "text": "PEM 形式の秘密鍵の見出し（-----BEGIN ... PRIVATE KEY-----）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS270",
+              "name": "jwt",
+              "shortDescription": {
+                "text": "JWT（トークン）"
+              },
+              "fullDescription": {
+                "text": "JWT（eyJ... が 3 つ「.」でつながった形）。中身に利用者情報が入っていることがあります。"
+              },
+              "help": {
+                "text": "JWT（eyJ... が 3 つ「.」でつながった形）。中身に利用者情報が入っていることがあります。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "5.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS280",
+              "name": "azure-storage-key",
+              "shortDescription": {
+                "text": "Azure ストレージのアカウントキー"
+              },
+              "fullDescription": {
+                "text": "Azure ストレージの接続文字列の AccountKey。"
+              },
+              "help": {
+                "text": "Azure ストレージの接続文字列の AccountKey。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "token"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS300",
+              "name": "email-address",
+              "shortDescription": {
+                "text": "メールアドレス"
+              },
+              "fullDescription": {
+                "text": "メールアドレス。example.com など文書用のドメインは既定で除きます。"
+              },
+              "help": {
+                "text": "メールアドレス。example.com など文書用のドメインは既定で除きます。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "pii"
+                ],
+                "security-severity": "2.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS310",
+              "name": "jp-phone-number",
+              "shortDescription": {
+                "text": "電話番号"
+              },
+              "fullDescription": {
+                "text": "日本の電話番号（固定 10 桁・携帯/IP 11 桁・+81 表記）。区切りのない 10 桁は拾いません。"
+              },
+              "help": {
+                "text": "日本の電話番号（固定 10 桁・携帯/IP 11 桁・+81 表記）。区切りのない 10 桁は拾いません。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "pii"
+                ],
+                "security-severity": "2.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS320",
+              "name": "my-number",
+              "shortDescription": {
+                "text": "マイナンバー"
+              },
+              "fullDescription": {
+                "text": "マイナンバーらしき 12 桁。検査用数字が合い、近く（同じ行・表の左隣や列の見出し）に「マイナンバー」「個人番号」があるものだけ出します（区切りの有無は問いません）。"
+              },
+              "help": {
+                "text": "マイナンバーらしき 12 桁。検査用数字が合い、近く（同じ行・表の左隣や列の見出し）に「マイナンバー」「個人番号」があるものだけ出します（区切りの有無は問いません）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "pii"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS330",
+              "name": "credit-card-number",
+              "shortDescription": {
+                "text": "カード番号"
+              },
+              "fullDescription": {
+                "text": "クレジットカード番号。国際ブランドの番号の頭・桁数と Luhn チェックが合うものだけ。13 桁（JAN コードと見分けられない）と、商品コード・品番などの見出しがあるものは除きます。"
+              },
+              "help": {
+                "text": "クレジットカード番号。国際ブランドの番号の頭・桁数と Luhn チェックが合うものだけ。13 桁（JAN コードと見分けられない）と、商品コード・品番などの見出しがあるものは除きます。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "pii"
+                ],
+                "security-severity": "8.0",
+                "precision": "high"
+              }
+            },
+            {
+              "id": "DSS400",
+              "name": "custom-term",
+              "shortDescription": {
+                "text": "社外秘の語"
+              },
+              "fullDescription": {
+                "text": "設定ファイルの [[terms]] に書いた「社外に出してはいけない語」（社名・案件名など）。"
+              },
+              "help": {
+                "text": "設定ファイルの [[terms]] に書いた「社外に出してはいけない語」（社名・案件名など）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "term"
+                ],
+                "security-severity": "5.0",
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "DSS410",
+              "name": "document-metadata",
+              "shortDescription": {
+                "text": "文書プロパティの個人名など"
+              },
+              "fullDescription": {
+                "text": "文書のプロパティ（作成者・最終更新者・会社名・管理者・コメントの作成者）に値が残っている。既定ではオフ（--metadata か rules.enable で有効化）。"
+              },
+              "help": {
+                "text": "文書のプロパティ（作成者・最終更新者・会社名・管理者・コメントの作成者）に値が残っている。既定ではオフ（--metadata か rules.enable で有効化）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "metadata"
+                ],
+                "security-severity": "2.0",
+                "precision": "medium"
+              }
+            },
+            {
+              "id": "DSS500",
+              "name": "high-entropy-string",
+              "shortDescription": {
+                "text": "ランダムな文字列"
+              },
+              "fullDescription": {
+                "text": "エントロピーが高い 20 文字以上の英数字（ランダムなキーらしいもの）。既定ではオフ（--entropy か rules.enable で有効化）。"
+              },
+              "help": {
+                "text": "エントロピーが高い 20 文字以上の英数字（ランダムなキーらしいもの）。既定ではオフ（--entropy か rules.enable で有効化）。\n\n値を資料から消し、漏れた可能性があるキーやパスワードは無効化・変更してください。"
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              },
+              "properties": {
+                "tags": [
+                  "security",
+                  "entropy"
+                ],
+                "security-severity": "2.0",
+                "precision": "medium"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "DSS100",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "パスワードが見つかりました（slide 2 / notes、値: ********）"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E6%8F%90%E6%A1%88%E6%9B%B8.pptx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "slide 2 / notes",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "5def0fe3dfea8abe2b99b95a20e97086"
+          },
+          "properties": {
+            "security-severity": "8.0"
+          }
+        },
+        {
+          "ruleId": "DSS110",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "秘密の値（API キーなど）が見つかりました（sheet1!E8 (comment)、値: kk_d************z3）"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E8%A6%8B%E7%A9%8D%E6%9B%B8.xlsx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "sheet1!E8 (comment)",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "8a8e02cb9566e083e51f58b1581fdc25"
+          },
+          "properties": {
+            "security-severity": "5.0"
+          }
+        },
+        {
+          "ruleId": "DSS100",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "パスワードが見つかりました（sheet2 (hidden)!C2、値: ********） — 表の見出しから判定"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E8%A6%8B%E7%A9%8D%E6%9B%B8.xlsx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "sheet2 (hidden)!C2",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "1d66b37acef3f15eb924a1164231b8a5"
+          },
+          "properties": {
+            "security-severity": "8.0"
+          }
+        },
+        {
+          "ruleId": "DSS300",
+          "ruleIndex": 16,
+          "level": "note",
+          "message": {
+            "text": "メールアドレスが見つかりました（paragraph 5、値: h***********@kakuu-corp.example）"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E8%AD%B0%E4%BA%8B%E9%8C%B2.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "paragraph 5",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "dfe79b88f994ad402b40875b6735952e"
+          },
+          "properties": {
+            "security-severity": "2.0"
+          }
+        },
+        {
+          "ruleId": "DSS310",
+          "ruleIndex": 17,
+          "level": "note",
+          "message": {
+            "text": "電話番号が見つかりました（paragraph 5、値: ********）"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E8%AD%B0%E4%BA%8B%E9%8C%B2.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "paragraph 5",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "251648c9a3cfd9904ddbeaef89211e50"
+          },
+          "properties": {
+            "security-severity": "2.0"
+          }
+        },
+        {
+          "ruleId": "DSS100",
+          "ruleIndex": 0,
+          "level": "error",
+          "message": {
+            "text": "パスワードが見つかりました（comment 1、値: ********）"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "examples/demo/%E8%AD%B0%E4%BA%8B%E9%8C%B2.docx",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "startLine": 1
+                }
+              },
+              "logicalLocations": [
+                {
+                  "name": "comment 1",
+                  "kind": "member"
+                }
+              ]
+            }
+          ],
+          "partialFingerprints": {
+            "docSecretScan/v1": "017dfd269b08140060f3ab1ce3468103"
+          },
+          "properties": {
+            "security-severity": "8.0"
+          }
+        }
+      ],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "toolExecutionNotifications": []
+        }
+      ]
+    }
+  ]
+}

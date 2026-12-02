@@ -45,5 +45,6 @@ jobs:
       - name: テスト
         run: python -m pytest
 
+      # examples/demo/ はデモ用にわざと値を入れた架空の資料なので外す（中身はテストで確かめる）
       - name: このリポジトリ自身の資料を検査
-        run: python -m doc_secret_scan scan .
+        run: python -m doc_secret_scan scan -c .github/self-scan.toml .
