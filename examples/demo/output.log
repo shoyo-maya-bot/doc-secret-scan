@@ -1,0 +1,14 @@
+$ doc-secret-scan examples/demo/
+重要度    | ルール                         | ファイル                  | 場所                | 値（伏せ字）
+----------+--------------------------------+---------------------------+---------------------+--------------------------------
+高 high   | DSS100 パスワード              | examples/demo/提案書.pptx | slide 2 / notes     | ********
+高 high   | DSS100 パスワード              | examples/demo/見積書.xlsx | sheet2 (hidden)!C2  | ********  (表の見出しから判定)
+高 high   | DSS100 パスワード              | examples/demo/議事録.docx | comment 1           | ********
+中 medium | DSS110 秘密の値（API キーな... | examples/demo/見積書.xlsx | sheet1!E8 (comment) | kk_d************z3
+低 low    | DSS300 メールアドレス          | examples/demo/議事録.docx | paragraph 5         | h***********@kakuu-corp.example
+低 low    | DSS310 電話番号                | examples/demo/議事録.docx | paragraph 5         | ********
+
+6 件見つかりました（高 3 / 中 1 / 低 2）・3 ファイルを検査
+（許可リストで除外 1 件）
+$ echo $?
+1

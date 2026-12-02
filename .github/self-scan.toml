@@ -1,0 +1,5 @@
+# CI で「このリポジトリ自身」を検査するときの設定（.github/workflows/ci.yml から -c で読む）。
+# examples/demo/ は README のデモ用に、わざと秘密情報らしき値（すべて架空）を入れた資料なので外す。
+# そこが期待どおりに見つかることは tests/test_demo_examples.py で確かめている。
+[scan]
+extend_exclude = ["examples/demo"]

@@ -4,12 +4,22 @@
 
 ## デモ
 
-![架空の社内資料（Word の手順書と Excel の顧客台帳）を検査した端末の画面。パスワード・AWS キー・Slack トークン・マイナンバー・カード番号・取引先名などが、ファイルと場所と伏せ字の値つきで一覧になっている](docs/demo.png)
+![端末で doc-secret-scan examples/demo/ を実行した様子。架空の見積書（Excel）・議事録（Word）・提案書（PowerPoint）から、パスワード 3 件・API キー風の値・メールアドレス・電話番号の 6 件が、ファイルと場所（隠しシート、セルのコメント、Word のコメント、スライドのノート）つきで一覧になり、値はすべて伏せ字で表示される。続けて SARIF に書き出し、その中でも値が伏せ字になっていることを見せる](docs/demo.gif)
 
-架空の「サーバー移行手順書.docx」と「顧客管理台帳.xlsx」を作って検査した、実際の出力です。Word のコメントに残ったトークン、表の「パスワード」欄、Excel の**隠しシート**の Slack トークン、文書プロパティの会社名まで拾っています。一方、「パスワードは当日、口頭でお伝えします。」という説明文や、検査用数字が合わない 12 桁は拾いません。
+この例の資料と出力は [examples/demo/](examples/demo/) にあります。
 
-- 画像は `python scripts/make_demo.py` で作り直せます（資料の生成 → 検査 → Playwright で撮影）。
-- 同じ内容のテキスト版: [docs/demo-output.txt](docs/demo-output.txt)
+| 資料（すべて架空） | 仕込んだもの | 見つけた場所 |
+|---|---|---|
+| `見積書.xlsx` | **隠しシート**の表の DB パスワード、**セルのコメント**の API キー風の値 | `sheet2 (hidden)!C2`・`sheet1!E8 (comment)` |
+| `議事録.docx` | 本文の先方担当のメールアドレス・携帯電話番号、**Word のコメント**のパスワード | `paragraph 5`・`comment 1` |
+| `提案書.pptx` | 「社外秘」と書いた**スライドのノート**のデモ環境のパスワード | `slide 2 / notes` |
+
+一方、「検証環境のパスワードは、当日口頭でお伝えする。」という説明文や、文書用のドメインのアドレス `info@example.com` は拾いません（許可リストで除外 1 件）。
+
+- 表の出力: [examples/demo/output.log](examples/demo/output.log)、SARIF: [examples/demo/output.sarif](examples/demo/output.sarif)
+- 資料は `python scripts/make_demo_docs.py`、GIF と出力は `python scripts/make_demo.py` で作り直せます（実際に検査した出力を Playwright で 1 コマずつ撮り、ffmpeg で GIF に。下の帯の説明文だけ字幕として足しています）。
+- 値は本物のサービスのキーの形に合わせていません。メールは予約済みのドメイン（`.example`）、電話番号は `090-0000-xxxx` です。
+- `examples/demo/` は CI での「このリポジトリ自身の検査」から外し（[.github/self-scan.toml](.github/self-scan.toml)）、代わりに期待どおり 6 件見つかることをテスト（`tests/test_demo_examples.py`）で確かめています。
 
 ## 課題
 
@@ -159,7 +169,7 @@ flowchart LR
 
 - Python 3.12（標準ライブラリの `argparse`・`tomllib`・`csv`・`hmac`・`unicodedata`）
 - 資料の読み取り: Word・PowerPoint は ZIP の中の XML を [lxml](https://pypi.org/project/lxml/) で直接読み、Excel は [openpyxl](https://pypi.org/project/openpyxl/)。PDF は任意で [pypdf](https://pypi.org/project/pypdf/)
-- 開発: pytest・ruff。テスト用の資料づくりに [python-docx](https://pypi.org/project/python-docx/)・[python-pptx](https://pypi.org/project/python-pptx/)。デモ画像の撮影だけ Playwright
+- 開発: pytest・ruff。テスト用・デモ用の資料づくりに [python-docx](https://pypi.org/project/python-docx/)・[python-pptx](https://pypi.org/project/python-pptx/)。デモ GIF の撮影だけ Playwright と ffmpeg
 - 依存の版は `pyproject.toml` と `requirements*.txt` で固定。GitHub Actions はコミットの SHA で固定
 
 ## 進み具合
@@ -193,8 +203,8 @@ flowchart LR
 
 ## AI の使い方の記録
 
-- 設計・実装・テスト・文書・デモ画像の作成は **Claude Code** で行いました。
-- テスト用の Office 資料はテストの中で毎回生成し（バイナリは置かない）、キーらしき値も実行時に組み立てています（本物ではありません）。
+- 設計・実装・テスト・文書・デモ GIF の作成は **Claude Code** で行いました。
+- テスト用の Office 資料はテストの中で毎回生成し、キーらしき値も実行時に組み立てています（本物ではありません）。リポジトリに置いているバイナリの資料は、README のデモ用の `examples/demo/` だけです（生成スクリプトから作り直せます）。
 - lint・テスト・README のコマンドは手元で実行して確かめました。
 - 制作の文脈を持たない別のエージェントが敵対的レビューを行い、指摘（ZIP 爆弾・巨大なシート・一致の多い行での停止、ベースラインからの値の復元、読めない資料の見落とし、誤検知・見逃しなど）を、再現テストを先に書いてから直しました。
 

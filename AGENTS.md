@@ -14,14 +14,15 @@
   - `baseline.py` — ベースライン。既定は場所方式（値から何も計算しない）、`DOC_SECRET_SCAN_BASELINE_KEY` があれば鍵つき HMAC。salt を同じファイルに置く方式に戻さない
   - `reporters.py` — 表・JSON・SARIF
 - `tests/` — pytest。Office 資料は `conftest.py` などで毎回生成する。キーらしき値は `fakes.py` で実行時に組み立てる。`test_limits.py` は細工した資料でのメモリ・時間の上限、`test_review_fixes.py` はレビュー指摘の再現テスト
-- `scripts/make_demo.py` — README のデモ画像（Playwright）
-- `docs/` — Actions・pre-commit の例、学習メモ、デモ画像
-- `examples/` — 設定ファイルとワークフローの例
+- `scripts/make_demo_docs.py` — README のデモ用の架空の資料を `examples/demo/` に作る（日時を固定して、作り直しても中身が変わらない）
+- `scripts/make_demo.py` — `examples/demo/` を実際に検査し、`docs/demo.gif`（Playwright で撮影 → ffmpeg）と `examples/demo/output.log`・`output.sarif` を書き出す
+- `docs/` — Actions・pre-commit の例、学習メモ、デモ GIF
+- `examples/` — 設定ファイルとワークフローの例。`examples/demo/` はデモ用にわざと値（架空）を入れた資料と、その検査結果。CI の自己検査からは `.github/self-scan.toml` で外し、`tests/test_demo_examples.py` で件数を確かめる
 
 ## 確認コマンド
 
 ```bash
-ruff check . && ruff format --check . && pytest && doc-secret-scan scan .
+ruff check . && ruff format --check . && pytest && doc-secret-scan scan -c .github/self-scan.toml .
 ```
 
 ## やってはいけないこと
@@ -30,7 +31,7 @@ ruff check . && ruff format --check . && pytest && doc-secret-scan scan .
 - 上限（`Limits`）を外す・読めなかったファイルを終了コード 0 にする（fail-open）
 - 全件の組み合わせを比べる（O(n²)）処理や、入れ子の量指定子で後戻りが爆発する正規表現を足す（`test_limits.py`・`test_no_catastrophic_backtracking` を通す）
 - 本物のキー・トークン・個人情報、実在の会社名・個人名をテストや文書に書く（例はすべて架空。キーらしき値は文字列を分けて組み立てる）
-- バイナリの Office 資料をリポジトリに置く（テストの中で生成する）
+- バイナリの Office 資料をリポジトリに置く（テストの中で生成する。例外は `examples/demo/` だけで、`scripts/make_demo_docs.py` から作る。手で編集しない）
 - 外部ネットワークや有料 API を呼ぶ機能を足す（キーの有効性確認も含む）
 - 依存を版の固定なしで足す（`pyproject.toml` に `==`、`requirements*.txt` を作り直す）。GitHub Actions は SHA で固定する
 - push・PR・リポジトリ設定の変更を勝手に行う

@@ -29,3 +29,5 @@ changed.txt
 Thumbs.db
 .idea/
 .vscode/
+# README のデモの出力（scripts/make_demo.py が書き出す）は置く
+!examples/demo/output.sarif

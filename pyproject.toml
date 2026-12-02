@@ -26,8 +26,8 @@ classifiers = [
 pdf = ["pypdf==7.1.1"]
 # テスト用の Office 資料を毎回作るのに python-docx / python-pptx を使う
 dev = ["pytest==9.2.0", "ruff==0.17.6", "python-docx==1.2.0", "python-pptx==1.0.2"]
-# README のスクリーンショットを撮るときだけ使う（CI では入れない）
-demo = ["playwright==1.63.0", "python-docx==1.2.0"]
+# README のデモ（資料づくりと GIF の撮影）だけで使う（CI では入れない）
+demo = ["playwright==1.63.0", "python-docx==1.2.0", "python-pptx==1.0.2"]
 
 [project.scripts]
 doc-secret-scan = "doc_secret_scan.cli:main"
@@ -51,6 +51,8 @@ ignore = ["S101", "S311"]
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S105", "S106", "S108", "S603", "S607"]
 "scripts/**" = ["S603", "S607"]
+# デモ用の資料に入れる架空のパスワード（本物ではない）
+"scripts/make_demo_docs.py" = ["S105"]
 # 正規表現の並びは 1 行のほうが読みやすいので行の長さを問わない。S105 は「password」という語への誤検知
 "src/doc_secret_scan/rules.py" = ["E501", "S105"]
 
